@@ -77,6 +77,12 @@ c++ -std=c++17 -O2 integration/clock_core.cpp integration/clock_core_test.cpp -o
 /tmp/tick-bell-core-test "$(mktemp -d)"
 ```
 
+For an upgrade or rollback, use the App Guide’s
+[worked Tick & Bell walkthrough](https://prophet60191.github.io/m5stack-cardputer-zero-app-guide/docs/upgrade-existing-app.html).
+It uses a disabled example alarm to check data preservation separately from
+the package version and the running scheduler. Keep a matching rollback
+installer and stop the scheduler before copying its state.
+
 Before uninstalling, close the app and run
 `systemctl --user disable --now tick-bell.service` as the device user.
 Then preview removal with `apt -s remove tick-bell`. Only remove the named
