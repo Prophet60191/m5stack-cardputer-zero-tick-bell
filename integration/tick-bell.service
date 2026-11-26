@@ -1,0 +1,13 @@
+[Unit]
+Description=Tick & Bell timer and alarm scheduler
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/tick-bell-scheduler
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

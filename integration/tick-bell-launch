@@ -1,0 +1,5 @@
+#!/bin/sh
+if ! systemctl --user start tick-bell.service; then
+    printf '%s\n' 'Tick & Bell: could not start the alarm service' >&2
+fi
+exec /usr/bin/tick-bell "$@"
