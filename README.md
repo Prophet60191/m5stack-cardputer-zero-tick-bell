@@ -48,7 +48,7 @@ simulator’s 100% battery value is not a reading from a handheld.
 
 ## Build and test
 
-Version 0.1.3 is a source example, not an M5Stack Store listing. The native package
+Version 0.1.4 is a source example, not an M5Stack Store listing. The native package
 was built and installed for review; physical keypad, speaker and suspended-device
 behavior are not comprehensively qualified.
 
@@ -66,7 +66,7 @@ cmake --build build/arm64 --parallel 4
 (cd build/arm64 && cpack)
 ```
 
-The build writes `dist/tick-bell_0.1.3_rev1_arm64.deb`. The repository does not ship a binary. A desktop build can
+The build writes `dist/tick-bell_0.1.4_rev1_arm64.deb`. The repository does not ship a binary. A desktop build can
 connect to a separately launched scheduler through a disposable
 `TICKBELL_SOCKET` and `XDG_STATE_HOME`. Desktop state is not a hardware test.
 
@@ -84,9 +84,9 @@ package; retain its private state unless deliberately clearing the demo.
 
 ## Shared UI pattern
 
-The bar below the home carousel label shows the selected item as a wider
-accent pill. It uses the guide's reusable LVGL header, adapted from NFC Tools;
-this copy lives in `src/view/carousel_position.h`. Tick & Bell uses NFC Tools'
-320×170 geometry from the shared [layout header](src/view/carousel_layout.h):
-a 40 px center icon, 28 px side icons, a title at y=82 and dots at y=138. Left/Right stays on the
-carousel or adjusts numeric fields. Up/Down changes the selected submenu row.
+The home page uses the shared NFC Tools-inspired [menu component](src/view/home_menu.h):
+a compact header, numeric battery, title and description, subdued side icons,
+position dots, and keyboard hints at the bottom. The clock remains visible on
+the timer and alarm pages, where it is useful. This carousel is a design
+preference, not a Cardputer Zero requirement. Left/Right stays on the carousel
+or adjusts numeric fields. Up/Down changes the selected submenu row.

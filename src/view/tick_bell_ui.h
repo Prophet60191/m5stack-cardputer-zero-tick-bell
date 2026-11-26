@@ -1,14 +1,12 @@
 /*
  * SPDX-License-Identifier: MIT
- * Menu geometry and animations adapted from the Mesh app, 5f21eebe,
- * with app-specific labels and input directions. Official Template owns
+ * The shared home menu follows the NFC Tools visual reference. Official Template owns
  * display, keyboard routing and theme persistence.
  */
 #pragma once
 
 #include "clock_client.h"
-#include "carousel_layout.h"
-#include "carousel_position.h"
+#include "home_menu.h"
 #include "device_status.h"
 #include "asset_manager.h"
 #include "base_viewmodel.h"
@@ -102,10 +100,10 @@ class ClockUi {
     std::vector<Alarm> alarms_;
     std::vector<Recent> recent_;
     std::vector<Row> rows_;
-    lv_obj_t *root_=nullptr,*center_=nullptr,*home_icon_=nullptr,*home_label_=nullptr,*left_=nullptr,*right_=nullptr;
+    lv_obj_t *root_=nullptr;
     lv_timer_t* refresh_=nullptr;
     Wire wire_;
-    cp0_ui::CarouselPosition position_;
+    cp0_ui::HomeMenu home_menu_;
 
     static int num(const std::string& x){
         char *end=nullptr;
@@ -167,6 +165,7 @@ class ClockUi {
         lv_label_set_text(l,value.c_str()); return l;
     }
     void refresh_header_status() {
+        if(page_==Page::Home){home_menu_.set_battery(battery_);return;}
         if(!clock_text_||!battery_text_)return;
         char now[6]="--:--"; std::time_t t=std::time(nullptr); std::tm local{};
 #if defined(_WIN32)
@@ -232,49 +231,20 @@ class ClockUi {
             block(root_,312,top+offset,3,marker,accent(),1);
         }
     }
-    static void translate(void* object,int32_t n){lv_obj_set_style_translate_x(static_cast<lv_obj_t*>(object),n,0);}
-    static void opacity(void* object,int32_t n){lv_obj_set_style_opa(static_cast<lv_obj_t*>(object),static_cast<lv_opa_t>(n),0);}
     void carousel_update(int dir) {
-        const std::array<const char*,3> icons{LV_SYMBOL_REFRESH,LV_SYMBOL_BELL,LV_SYMBOL_SETTINGS};
-        const std::array<const char*,3> names{"Timers","Alarms","Settings"};
-        lv_label_set_text(left_,icons[(home_+2)%3]);lv_label_set_text(right_,icons[(home_+1)%3]);
-        lv_label_set_text(home_icon_,icons[home_]);lv_label_set_text(home_label_,names[home_]);
-        position_.update(home_,accent(),neighbor());
-        if(!dir) return;
-        lv_anim_t slide;lv_anim_init(&slide);lv_anim_set_var(&slide,center_);
-        lv_anim_set_values(&slide,dir*46,0);lv_anim_set_duration(&slide,180);
-        lv_anim_set_path_cb(&slide,lv_anim_path_ease_out);lv_anim_set_exec_cb(&slide,translate);
-        lv_anim_start(&slide);
-        lv_anim_t fade;lv_anim_init(&fade);lv_anim_set_var(&fade,center_);
-        lv_anim_set_values(&fade,LV_OPA_TRANSP,LV_OPA_COVER);lv_anim_set_duration(&fade,180);
-        lv_anim_set_exec_cb(&fade,opacity);lv_anim_start(&fade);
+        static constexpr std::array<const char*,3> icons{LV_SYMBOL_REFRESH,LV_SYMBOL_BELL,LV_SYMBOL_SETTINGS};
+        static constexpr std::array<const char*,3> names{"Timers","Alarms","Settings"};
+        static constexpr std::array<const char*,3> descriptions{
+            "Start or manage countdowns", "Schedule and manage alarms", "Appearance, sounds & help"};
+        home_menu_.set_item(home_, icons[(home_+2)%3], icons[home_], icons[(home_+1)%3],
+                            names[home_], descriptions[home_]);
+        home_menu_.animate(dir);
     }
     void carousel() {
-        heading("Tick & Bell");
-        using Layout=cp0_ui::CarouselLayout;
-        constexpr int body_top=30;
-        static_assert(Layout::side_icon_px==28 && Layout::center_icon_px==40);
-        auto* main=block(root_,0,body_top,Layout::screen_width,Layout::screen_height-body_top,body());
-        left_=lv_label_create(main); right_=lv_label_create(main);
-        for(auto* side:{left_,right_}) {
-            lv_obj_set_style_text_font(side,&lv_font_montserrat_28,0);
-            lv_obj_set_style_text_opa(side,LV_OPA_40,0);
-            lv_obj_set_style_text_color(side,lv_color_hex(neighbor()),0);
-        }
-        Layout::place_side_icon(left_,false,body_top);
-        Layout::place_side_icon(right_,true,body_top);
-        center_=lv_obj_create(main);lv_obj_remove_style_all(center_);
-        Layout::place_center(center_,body_top);
-        lv_obj_clear_flag(center_,LV_OBJ_FLAG_SCROLLABLE);
-        home_icon_=lv_label_create(center_);lv_obj_set_style_text_font(home_icon_,&lv_font_montserrat_40,0);
-        Layout::place_center_icon(home_icon_);
-        lv_obj_set_style_text_color(home_icon_,lv_color_hex(accent()),0);
-        home_label_=lv_label_create(center_);
-        auto* f=assets_.load_standard_font(17,app::StandardFontWeight::Regular);
-        lv_obj_set_style_text_font(home_label_,f?f:&lv_font_montserrat_18,0);
-        lv_obj_set_style_text_color(home_label_,lv_color_hex(ink()),0);
-        Layout::place_title(home_label_);
-        position_=cp0_ui::CarouselPosition::create(root_,3,Layout::dots_y);
+        const cp0_ui::HomeMenuPalette colors{body(),bar(),ink(),accent(),secondary(),border()};
+        home_menu_=cp0_ui::HomeMenu::create(root_,colors,3,LV_SYMBOL_BELL,"TICK & BELL",
+                                           "Z / C  choose    Enter  open    Fn+H  help");
+        home_menu_.set_battery(battery_);
         carousel_update(direction_);direction_=0;
     }
     static std::tm local_now(){
@@ -558,7 +528,8 @@ class ClockUi {
         return "";
     }
     void render(){
-        position_={};
+        home_menu_={};
+        clock_text_=battery_text_=nullptr;
         lv_obj_clean(root_);
         rows_.clear();
         lv_obj_set_style_bg_color(root_,lv_color_hex(body()),0);
