@@ -90,3 +90,14 @@ position dots, and keyboard hints at the bottom. The clock remains visible on
 the timer and alarm pages, where it is useful. This carousel is a design
 preference, not a Cardputer Zero requirement. Left/Right stays on the carousel
 or adjusts numeric fields. Up/Down changes the selected submenu row.
+
+## Shared row selection
+
+Selectable lists use the App Shell Start form pattern: a neutral fill,
+rounded corners and a full-height left stripe in this app’s accent.
+The app retains its own row content and keyboard behavior. The copied
+MIT style values come from the App Shell's `src/shared/row_focus_style.h`.
+The timer and alarm workflows, including Save, sound preview and confirmations,
+remain Tick & Bell behaviors. Run `ctest --test-dir build/desktop --output-on-failure`
+after configuring a desktop build in `build/desktop` to check row selection in
+both themes. That check does not use the real scheduler or physical controls.
