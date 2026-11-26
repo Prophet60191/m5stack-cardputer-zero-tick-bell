@@ -7,6 +7,7 @@
 #pragma once
 
 #include "clock_client.h"
+#include "carousel_layout.h"
 #include "carousel_position.h"
 #include "device_status.h"
 #include "asset_manager.h"
@@ -250,28 +251,30 @@ class ClockUi {
     }
     void carousel() {
         heading("Tick & Bell");
-        auto* main=block(root_,0,30,320,140,body());
+        using Layout=cp0_ui::CarouselLayout;
+        constexpr int body_top=30;
+        static_assert(Layout::side_icon_px==28 && Layout::center_icon_px==40);
+        auto* main=block(root_,0,body_top,Layout::screen_width,Layout::screen_height-body_top,body());
         left_=lv_label_create(main); right_=lv_label_create(main);
         for(auto* side:{left_,right_}) {
             lv_obj_set_style_text_font(side,&lv_font_montserrat_28,0);
             lv_obj_set_style_text_opa(side,LV_OPA_40,0);
             lv_obj_set_style_text_color(side,lv_color_hex(neighbor()),0);
         }
-        lv_obj_align(left_,LV_ALIGN_TOP_LEFT,14,39);lv_obj_align(right_,LV_ALIGN_TOP_RIGHT,-14,39);
-        // Match NFC Tools' vertical lanes: icon starts at y=33, title at y=82,
-        // and position dots at y=138, all relative to the 320x170 screen.
+        Layout::place_side_icon(left_,false,body_top);
+        Layout::place_side_icon(right_,true,body_top);
         center_=lv_obj_create(main);lv_obj_remove_style_all(center_);
-        lv_obj_set_size(center_,216,105);lv_obj_align(center_,LV_ALIGN_TOP_MID,0,2);
+        Layout::place_center(center_,body_top);
         lv_obj_clear_flag(center_,LV_OBJ_FLAG_SCROLLABLE);
         home_icon_=lv_label_create(center_);lv_obj_set_style_text_font(home_icon_,&lv_font_montserrat_40,0);
-        lv_obj_align(home_icon_,LV_ALIGN_TOP_MID,0,1);
+        Layout::place_center_icon(home_icon_);
         lv_obj_set_style_text_color(home_icon_,lv_color_hex(accent()),0);
         home_label_=lv_label_create(center_);
         auto* f=assets_.load_standard_font(17,app::StandardFontWeight::Regular);
         lv_obj_set_style_text_font(home_label_,f?f:&lv_font_montserrat_18,0);
         lv_obj_set_style_text_color(home_label_,lv_color_hex(ink()),0);
-        lv_obj_align(home_label_,LV_ALIGN_TOP_MID,0,50);
-        position_=cp0_ui::CarouselPosition::create(root_,3,138);
+        Layout::place_title(home_label_);
+        position_=cp0_ui::CarouselPosition::create(root_,3,Layout::dots_y);
         carousel_update(direction_);direction_=0;
     }
     static std::tm local_now(){
