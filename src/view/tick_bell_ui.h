@@ -7,6 +7,7 @@
 
 #include "clock_client.h"
 #include "home_menu.h"
+#include "row_focus_style.h"
 #include "device_status.h"
 #include "asset_manager.h"
 #include "base_viewmodel.h"
@@ -214,8 +215,10 @@ class ClockUi {
         int width=overflow?298:304;
         for(int i=first_;i<static_cast<int>(rows_.size())&&i<first_+visible;i++){
             auto& r=rows_[i];bool selected=i==selected_;
-            auto* row=block(root_,8,33+(i-first_)*27,width,25,selected?selected_fill():body(),6);
-            if(selected)block(row,0,4,3,17,accent(),1);
+            const auto row_fill = vm_.is_dark_mode() ? cp0_ui::row_focus::dark_fill : cp0_ui::row_focus::light_fill;
+            constexpr int row_height = 25;
+            auto* row=block(root_,8,33+(i-first_)*27,width,row_height,selected?row_fill:body(),cp0_ui::row_focus::radius);
+            if(selected)block(row,0,0,cp0_ui::row_focus::stripe_width,row_height,accent(),1);
             const bool arrow=selected&&r.opens;
             const int end=width-9-(arrow?13:0);
             int valw=r.value.empty()?0:128;

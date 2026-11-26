@@ -633,3 +633,12 @@ target_link_libraries(${PROJECT_NAME}
 target_sources(${PROJECT_NAME} PRIVATE src/view/clock_client.cpp)
 add_executable(tick-bell-scheduler integration/clock_daemon.cpp integration/clock_core.cpp)
 include(cmake/cm0-package.cmake)
+
+include(CTest)
+if(BUILD_TESTING AND USE_DESKTOP AND UNIX)
+    add_executable(tick_bell_row_focus_test integration/row_focus_test.cpp src/view/clock_client.cpp)
+    target_link_libraries(tick_bell_row_focus_test PRIVATE ${PROJECT_NAME}_core)
+    add_test(NAME tick_bell_row_focus COMMAND tick_bell_row_focus_test)
+    set_tests_properties(tick_bell_row_focus PROPERTIES
+        ENVIRONMENT "TICKBELL_SOCKET=${CMAKE_CURRENT_BINARY_DIR}/unused-test-scheduler.sock")
+endif()
