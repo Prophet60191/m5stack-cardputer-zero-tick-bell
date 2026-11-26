@@ -101,3 +101,5 @@ The timer and alarm workflows, including Save, sound preview and confirmations,
 remain Tick & Bell behaviors. Run `ctest --test-dir build/desktop --output-on-failure`
 after configuring a desktop build in `build/desktop` to check row selection in
 both themes. That check does not use the real scheduler or physical controls.
+
+The shared-style update is packaged as Debian version `0.1.4-rev2`.
