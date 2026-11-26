@@ -83,6 +83,10 @@ It uses a disabled example alarm to check data preservation separately from
 the package version and the running scheduler. Keep a matching rollback
 installer and stop the scheduler before copying its state.
 
+If the Tick & Bell icon appears but its window won’t open, start with the
+[device launch checks](https://prophet60191.github.io/m5stack-cardputer-zero-app-guide/docs/device-app-troubleshooting.html#if-the-executable-is-there-check-what-linux-can-load).
+Those checks are for the app window, not for alarms that fail to ring.
+
 Before uninstalling, close the app and run
 `systemctl --user disable --now tick-bell.service` as the device user.
 Then preview removal with `apt -s remove tick-bell`. Only remove the named
