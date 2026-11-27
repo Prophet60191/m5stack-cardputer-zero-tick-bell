@@ -6,7 +6,7 @@
 
 cmake_minimum_required(VERSION 3.31)
 
-project(tick-bell VERSION 0.1.4 LANGUAGES C CXX)
+project(tick-bell VERSION 0.1.5 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -404,6 +404,8 @@ file(GLOB_RECURSE PLATFORM_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/*.cpp"
 )
 
+list(FILTER PLATFORM_SOURCES EXCLUDE REGEX "/system_keys/")
+
 add_library(${PROJECT_NAME}_platform 
     STATIC
     ${PLATFORM_SOURCES}
@@ -641,4 +643,30 @@ if(BUILD_TESTING AND USE_DESKTOP AND UNIX)
     add_test(NAME tick_bell_row_focus COMMAND tick_bell_row_focus_test)
     set_tests_properties(tick_bell_row_focus PROPERTIES
         ENVIRONMENT "TICKBELL_SOCKET=${CMAKE_CURRENT_BINARY_DIR}/unused-test-scheduler.sock")
+endif()
+
+# Standalone system actions use the pinned official mixer implementation.
+add_subdirectory(src/platform/system_keys)
+target_link_libraries(${PROJECT_NAME}_platform PUBLIC cp0_system_keys)
+if(BUILD_TESTING)
+ add_executable(tick_bell_keyboard_tests tests/keyboard.cpp)
+ target_link_libraries(tick_bell_keyboard_tests PRIVATE ${PROJECT_NAME}_platform)
+ target_compile_definitions(tick_bell_keyboard_tests PRIVATE TEMPLATE_KEYMAP_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/cardputerzero-keymap.map")
+ add_test(NAME tick_bell_keyboard COMMAND tick_bell_keyboard_tests)
+ add_executable(tick_bell_core_tests integration/clock_core_test.cpp integration/clock_core.cpp)
+ add_test(NAME tick_bell_core COMMAND ${CMAKE_COMMAND} -DTEST_BINARY=$<TARGET_FILE:tick_bell_core_tests> -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-state -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/core-test.cmake)
+ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  add_executable(tick_bell_evdev_tests tests/keyboard.cpp src/platform/linux_input.cpp src/platform/keyboard_decoder.cpp examples/keyboard_editor.cpp)
+  target_include_directories(tick_bell_evdev_tests PRIVATE src/platform examples)
+  target_compile_definitions(tick_bell_evdev_tests PRIVATE TEMPLATE_INPUT_TESTING=1 TEMPLATE_DEVICE_INPUT_TESTS=1 TEMPLATE_KEYMAP_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/cardputerzero-keymap.map")
+  target_link_libraries(tick_bell_evdev_tests PRIVATE lvgl)
+  add_test(NAME tick_bell_raw_evdev COMMAND tick_bell_evdev_tests)
+ endif()
+endif()
+
+if(BUILD_TESTING)
+ add_executable(tick_bell_keyboard_ui_tests integration/keyboard_ui_test.cpp src/view/clock_client.cpp)
+ target_link_libraries(tick_bell_keyboard_ui_tests PRIVATE ${PROJECT_NAME}_core)
+ add_test(NAME tick_bell_keyboard_ui COMMAND tick_bell_keyboard_ui_tests)
+ set_tests_properties(tick_bell_keyboard_ui PROPERTIES ENVIRONMENT "TICKBELL_SOCKET=${CMAKE_CURRENT_BINARY_DIR}/unused-keyboard-scheduler.sock")
 endif()

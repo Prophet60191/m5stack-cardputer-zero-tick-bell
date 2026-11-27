@@ -337,7 +337,6 @@ DesktopVirtualKeypad::DesktopVirtualKeypad(lv_display_t* display) {
     lv_indev_set_driver_data(indev_, this);
     lv_indev_set_mode(indev_, LV_INDEV_MODE_EVENT);
     lv_indev_set_display(indev_, display);
-    platform::attach_key_router(indev_);
 
     previous_default_group_ = lv_group_get_default();
     group_ = lv_group_create();
@@ -347,6 +346,7 @@ DesktopVirtualKeypad::DesktopVirtualKeypad(lv_display_t* display) {
 
 DesktopVirtualKeypad::~DesktopVirtualKeypad() {
     if (indev_) {
+        platform::release_key_input(indev_);
         lv_indev_delete(indev_);
         indev_ = nullptr;
     }
@@ -368,6 +368,7 @@ void DesktopVirtualKeypad::read_cb(lv_indev_t* indev, lv_indev_data_t* data) {
 
     data->key = keypad->pending_key_;
     data->state = keypad->pending_pressed_ ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    platform::route_key_input(data);
 }
 
 bool DesktopVirtualKeypad::handle_pointer(int32_t x, int32_t y, bool pressed) {
