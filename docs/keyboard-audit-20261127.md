@@ -79,3 +79,11 @@ numeric editors expose typing context; Home/End, cursor, forward Delete and
 Backspace work distinctly. Help preserves text, cursor and number-row context.
 Tab/Shift+Tab and paging move list selection. Existing scheduler behavior and
 newer published row styling are retained. Desktop 5/5 and arm64 5/5 suites pass.
+
+## Exact installed artifact
+
+- Version: `0.1.5`; runtime/package source: `49a39be`.
+- SHA-256: `e87cda38396f2001f0bb0bfcffa117f4f622bfbcc02d0cc3a8d74db8c42c0bb7`.
+- Verified 28 regular packaged files, modes and root ownership.
+- All five apps also passed their ordinary-user on-device 32-symbol/reader/editor fixture replay. This is synthetic input, not physical key presses.
+- Installed UI evdev volume/mute/brightness and feedback passed; original mixer/backlight restored. Saved alarm state/configuration and running scheduler PID are unchanged.
