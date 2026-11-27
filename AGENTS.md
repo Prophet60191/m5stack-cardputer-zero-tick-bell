@@ -1,7 +1,9 @@
 # Tick & Bell
 
 Native standalone LVGL/Template teaching utility with an ordinary-user scheduler.
-Read README.md, CHANGELOG.md, integration/CORE.md and docs/keyboard-audit-20261127.md.
+Read README.md, CHANGELOG.md, docs/README.md, integration/CORE.md and
+docs/keyboard-audit-20261127.md. Later README/changelog entries own current
+workflow/navigation evidence; the keyboard audit retains its dated scope.
 Preserve timers/alarms, scheduler ownership, settings, services and saved data.
 System-key integration is normal-user and app-owned; official shared-runtime apps
 use their own handlers. Keep ADB enabled. No radio, NFC, camera or GPS operations.

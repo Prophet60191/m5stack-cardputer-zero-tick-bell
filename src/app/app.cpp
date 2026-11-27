@@ -62,9 +62,11 @@ void quit_requested_observer(lv_observer_t* observer, lv_subject_t* subject) {
     }
 }
 
-struct DarkModePersistence {
+struct SettingsPersistence {
     std::string config_path;
+    viewmodel::BaseViewModel* view_model;
     bool last_dark_mode;
+    bool last_hour24;
 };
 
 std::string writable_config_path() {
@@ -87,24 +89,28 @@ std::string writable_config_path() {
 #endif
 }
 
-void persist_dark_mode_observer(lv_observer_t* observer, lv_subject_t* subject) {
-    auto* persistence = static_cast<DarkModePersistence*>(lv_observer_get_user_data(observer));
-    if (!persistence) {
+// Watches every saved setting and writes them all together, so saving one
+// never resets another.
+void persist_settings_observer(lv_observer_t* observer, lv_subject_t*) {
+    auto* persistence = static_cast<SettingsPersistence*>(lv_observer_get_user_data(observer));
+    if (!persistence || !persistence->view_model) {
         return;
     }
-    const bool dark_mode = lv_subject_get_int(subject) != 0;
-    if (dark_mode == persistence->last_dark_mode) {
-        return;
-    }
-    persistence->last_dark_mode = dark_mode;
-
     ApplicationConfig config;
-    config.dark_mode = dark_mode;
+    config.dark_mode = persistence->view_model->is_dark_mode();
+    config.hour24 = persistence->view_model->is_hour24();
+    if (config.dark_mode == persistence->last_dark_mode && config.hour24 == persistence->last_hour24) {
+        return;
+    }
+    persistence->last_dark_mode = config.dark_mode;
+    persistence->last_hour24 = config.hour24;
+
     std::string error;
     if (save_application_config(persistence->config_path, config, error)) {
-        LOG_INFO("saved config: {} (dark_mode={})",
+        LOG_INFO("saved config: {} (dark_mode={}, time_format={})",
                  persistence->config_path,
-                 config.dark_mode ? "yes" : "no");
+                 config.dark_mode ? "yes" : "no",
+                 config.hour24 ? "24" : "12");
     } else {
         LOG_WARN("failed to save config {}: {}", persistence->config_path, error);
     }
@@ -295,6 +301,7 @@ int Application::run() {
     std::string config_error;
     if (load_application_config(loaded_config_path, config, config_error)) {
         view_model.set_dark_mode(config.dark_mode);
+        view_model.set_hour24(config.hour24);
         LOG_INFO("loaded config: {} (dark_mode={})",
                  loaded_config_path,
                  config.dark_mode ? "yes" : "no");
@@ -323,10 +330,14 @@ int Application::run() {
     simulator_frame.bind_dark_mode(view_model.dark_mode_subject());
 #endif
 
-    DarkModePersistence dark_mode_persistence{user_config_path, view_model.is_dark_mode()};
+    SettingsPersistence settings_persistence{user_config_path, &view_model,
+                                             view_model.is_dark_mode(), view_model.is_hour24()};
     auto* dark_mode_observer = lv_subject_add_observer(view_model.dark_mode_subject(),
-                                                        persist_dark_mode_observer,
-                                                        &dark_mode_persistence);
+                                                        persist_settings_observer,
+                                                        &settings_persistence);
+    auto* hour24_observer = lv_subject_add_observer(view_model.hour24_subject(),
+                                                     persist_settings_observer,
+                                                     &settings_persistence);
 
     bool running = true;
     tickbell::ClockUi clocks(assets, view_model, running);
@@ -350,6 +361,9 @@ int Application::run() {
     }
     if (dark_mode_observer) {
         lv_observer_remove(dark_mode_observer);
+    }
+    if (hour24_observer) {
+        lv_observer_remove(hour24_observer);
     }
 
     return 0;

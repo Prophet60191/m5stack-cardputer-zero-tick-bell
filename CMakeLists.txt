@@ -6,7 +6,7 @@
 
 cmake_minimum_required(VERSION 3.31)
 
-project(tick-bell VERSION 0.1.5 LANGUAGES C CXX)
+project(tick-bell VERSION 0.1.7 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -643,6 +643,10 @@ if(BUILD_TESTING AND USE_DESKTOP AND UNIX)
     add_test(NAME tick_bell_row_focus COMMAND tick_bell_row_focus_test)
     set_tests_properties(tick_bell_row_focus PROPERTIES
         ENVIRONMENT "TICKBELL_SOCKET=${CMAKE_CURRENT_BINARY_DIR}/unused-test-scheduler.sock")
+    # Not a test: walks the pages against a running scheduler and saves each
+    # screen. See the header of integration/screens_tool.cpp.
+    add_executable(tick_bell_screens integration/screens_tool.cpp src/view/clock_client.cpp)
+    target_link_libraries(tick_bell_screens PRIVATE ${PROJECT_NAME}_core PNG::PNG)
 endif()
 
 # Standalone system actions use the pinned official mixer implementation.
