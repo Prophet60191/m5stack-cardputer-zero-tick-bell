@@ -48,7 +48,7 @@ simulator’s 100% battery value is not a reading from a handheld.
 
 ## Build and test
 
-Version 0.1.4 is a source example, not an M5Stack Store listing. The native package
+Version 0.1.5 is a source example, not an M5Stack Store listing. The native package
 was built and installed for review; physical keypad, speaker and suspended-device
 behavior are not comprehensively qualified.
 
@@ -66,7 +66,7 @@ cmake --build build/arm64 --parallel 4
 (cd build/arm64 && cpack)
 ```
 
-The build writes `dist/tick-bell_0.1.4_rev1_arm64.deb`. The repository does not ship a binary. A desktop build can
+The build writes `dist/tick-bell_0.1.5_rev1_arm64.deb`. The repository does not ship a binary. A desktop build can
 connect to a separately launched scheduler through a disposable
 `TICKBELL_SOCKET` and `XDG_STATE_HOME`. Desktop state is not a hardware test.
 
@@ -113,3 +113,8 @@ after configuring a desktop build in `build/desktop` to check row selection in
 both themes. That check does not use the real scheduler or physical controls.
 
 The shared-style update is packaged as Debian version `0.1.4-rev2`.
+
+## System keys
+
+Fn+A/S/D controls mute/volume and Fn+U/I brightness.
+See [keyboard integration](docs/keyboard-audit-20261127.md) for sources and limits.

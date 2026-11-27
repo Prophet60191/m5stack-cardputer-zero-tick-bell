@@ -31,6 +31,7 @@
 
 namespace tickbell {
 class ClockUi {
+    friend struct KeyboardTest;
     enum class Page { Home, Timers, Alarms, Timer, Alarm, EditTimer, EditAlarm,
                       Presets, Recents, Sounds, Days, Label, Date, Settings, Confirm, Alert, Help };
     struct Timer { int id, dur, left; std::string status, sound, label; };
@@ -343,7 +344,7 @@ class ClockUi {
     void confirm_delete(const std::string& cmd) {
         confirmation_from_=page_;delete_command_=cmd;go(Page::Confirm);
     }
-    void edit_label(){label_buffer_=draft_label_;go(Page::Label);}
+    void edit_label(){label_buffer_=draft_label_;label_cursor_=label_buffer_.size();go(Page::Label);}
     void build_rows() {
         rows_.clear();
         switch(page_){
@@ -488,9 +489,11 @@ class ClockUi {
     bool entering_number_=false;
     int number_page_selected_=0;
     std::string digits_;
+    size_t label_cursor_=0, digits_cursor_=0;
+    bool help_from_number_=false;
     void number_action(){
         auto n=number(); if(!n.value)return;
-        entering_number_=true;number_page_selected_=selected_;digits_.clear();render();
+        entering_number_=true;number_page_selected_=selected_;digits_.clear();digits_cursor_=0;render();
     }
     void back(){
         if(entering_number_){entering_number_=false;selected_=number_page_selected_;render();return;}
@@ -541,7 +544,8 @@ class ClockUi {
         if(entering_number_){
             selected_=number_page_selected_;
             auto n=number();heading(n.title);
-            text(root_,digits_.empty()?"Type a value":digits_,16,56,288,28,ink(),LV_TEXT_ALIGN_CENTER);
+            auto shown=digits_;shown.insert(std::min(digits_cursor_,shown.size()),"|");
+            text(root_,shown,16,56,288,28,ink(),LV_TEXT_ALIGN_CENTER);
             text(root_,std::to_string(n.minimum)+" to "+std::to_string(n.maximum),16,100,288,14,secondary(),LV_TEXT_ALIGN_CENTER);
             footer("Enter: Set   Esc: Cancel");
             return;
@@ -549,7 +553,8 @@ class ClockUi {
         heading(page_name().c_str());
         if(page_==Page::Label){
             block(root_,12,57,296,45,selected_fill(),6);
-            text(root_,label_buffer_.empty()?"Type a label":label_buffer_,21,70,278,16,ink());
+            auto shown=label_buffer_;shown.insert(std::min(label_cursor_,shown.size()),"|");
+            text(root_,shown,21,70,278,16,ink());
             text(root_,std::to_string(label_buffer_.size())+" / 24 characters",12,111,296,12,secondary());
             footer("Enter: Keep label   Esc: Cancel");return;
         }
@@ -643,6 +648,13 @@ class ClockUi {
     void key(uint32_t k,bool held){
         if(held){if(k==LV_KEY_ESC && page_==Page::Home)running_=false;return;}
         if(busy_)return;
+        if(page_==Page::Help){
+            if(k==LV_KEY_ESC||k==platform::kKeyHelp){page_=return_;entering_number_=help_from_number_;render();}
+            return;
+        }
+        if(k==platform::kKeyHelp || (!entering_number_ && page_!=Page::Label && (k=='h'||k=='H'))){
+            return_=page_;help_from_number_=entering_number_;entering_number_=false;page_=Page::Help;render();return;
+        }
         if(k==platform::kKeyPrintScreen){platform::screenshot::capture_active_screen();return;}
         if(entering_number_){
             if(k==LV_KEY_ESC){back();return;}
@@ -656,23 +668,30 @@ class ClockUi {
                 }
                 entering_number_=false;notice_.clear();render();return;
             }
-            if(k==LV_KEY_BACKSPACE||k==LV_KEY_DEL){if(!digits_.empty())digits_.pop_back();}
-            else if(k>='0'&&k<='9'&&digits_.size()<4)digits_.push_back(static_cast<char>(k));
+            if(k==LV_KEY_LEFT){if(digits_cursor_)--digits_cursor_;}
+            else if(k==LV_KEY_RIGHT){digits_cursor_=std::min(digits_.size(),digits_cursor_+1);}
+            else if(k==LV_KEY_HOME)digits_cursor_=0;
+            else if(k==LV_KEY_END)digits_cursor_=digits_.size();
+            else if(k==LV_KEY_BACKSPACE){if(digits_cursor_)digits_.erase(--digits_cursor_,1);}
+            else if(k==LV_KEY_DEL){if(digits_cursor_<digits_.size())digits_.erase(digits_cursor_,1);}
+            else if(k>='0'&&k<='9'&&digits_.size()<4)digits_.insert(digits_cursor_++,1,static_cast<char>(k));
             notice_.clear();render();return;
         }
         if(page_==Page::Label){
             if(k==LV_KEY_ESC){back();return;}
             if(k==LV_KEY_ENTER){draft_label_=label_buffer_;go(draft_alarm_?Page::EditAlarm:Page::EditTimer);return;}
-            if(k==LV_KEY_BACKSPACE||k==LV_KEY_DEL){if(!label_buffer_.empty())label_buffer_.pop_back();}
-            else if(k>=32 && k<=126 && label_buffer_.size()<24)label_buffer_.push_back(static_cast<char>(k));
+            if(k==LV_KEY_LEFT){if(label_cursor_)--label_cursor_;}
+            else if(k==LV_KEY_RIGHT){label_cursor_=std::min(label_buffer_.size(),label_cursor_+1);}
+            else if(k==LV_KEY_HOME)label_cursor_=0;
+            else if(k==LV_KEY_END)label_cursor_=label_buffer_.size();
+            else if(k==LV_KEY_BACKSPACE){if(label_cursor_)label_buffer_.erase(--label_cursor_,1);}
+            else if(k==LV_KEY_DEL){if(label_cursor_<label_buffer_.size())label_buffer_.erase(label_cursor_,1);}
+            else if(k>=32 && k<=126 && label_buffer_.size()<24)label_buffer_.insert(label_cursor_++,1,static_cast<char>(k));
             render();return;
         }
         if(k==LV_KEY_ESC){
             if(page_==Page::Alert){if(alert_alarm_)ignored_alarm_=alert_id_;else ignored_timer_=alert_id_;}
             back();return;
-        }
-        if(k==platform::kKeyHelp||k=='h'||k=='H'){
-            if(page_==Page::Help)back(); else {return_=page_;go(Page::Help);}return;
         }
         if(page_==Page::Home){
             if(k==LV_KEY_LEFT||k=='z'||k=='Z'){home_=(home_+2)%3;carousel_update(-1);}
@@ -698,14 +717,16 @@ class ClockUi {
         if((k==LV_KEY_LEFT||k==LV_KEY_RIGHT)&&number().value){adjust(k==LV_KEY_LEFT?-1:1);return;}
         // F/X are the printed Up/Down positions on CardputerZero.
         // Keep those aliases out of text/number editors (handled above).
-        const bool down=k==LV_KEY_DOWN||k=='x'||k=='X';
-        const bool up=k==LV_KEY_UP||k=='f'||k=='F';
+        const bool down=k==LV_KEY_DOWN||k==LV_KEY_NEXT||k==platform::kKeyPageDown||k=='x'||k=='X';
+        const bool up=k==LV_KEY_UP||k==LV_KEY_PREV||k==platform::kKeyPageUp||k=='f'||k=='F';
         if(down||up){
             int count=static_cast<int>(rows_.size());
             bool next=down;
-            selected_=(selected_+count+(next?1:-1))%count; render();
+            int step=(k==platform::kKeyPageDown||k==platform::kKeyPageUp)?std::min(3,count):1;
+            selected_=(selected_+count+(next?step:-step))%count; render();
         }
     }
+    static bool typing(void* context){auto& self=*static_cast<ClockUi*>(context);return self.entering_number_||self.page_==Page::Label;}
     static bool input(uint32_t key,const char*,bool held,void* context) {
         static_cast<ClockUi*>(context)->key(key,held);return true;
     }
@@ -715,8 +736,9 @@ public:
       :assets_(assets),vm_(vm),running_(running),root_(lv_screen_active()){
         lv_obj_remove_style_all(root_);lv_obj_clear_flag(root_,LV_OBJ_FLAG_SCROLLABLE);
         platform::set_global_key_listener(input,this);
+        platform::set_text_entry_query(typing,this);
         read_status();refresh_=lv_timer_create(tick_cb,50,this);poll_=lv_tick_get();wire_.send("SNAP");render();
     }
-    ~ClockUi(){platform::clear_global_key_listener(input,this);lv_timer_delete(refresh_);}
+    ~ClockUi(){platform::clear_text_entry_query(typing,this);platform::clear_global_key_listener(input,this);lv_timer_delete(refresh_);}
 };
 } // namespace tickbell
