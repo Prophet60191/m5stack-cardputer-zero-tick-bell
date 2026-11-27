@@ -12,6 +12,7 @@ namespace app {
 
 struct ApplicationConfig {
     bool dark_mode = false;
+    bool hour24 = false; // time_format=24; the default is the 12-hour clock.
 };
 
 bool load_application_config(const std::string& path,

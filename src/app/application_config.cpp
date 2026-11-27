@@ -96,6 +96,14 @@ bool load_application_config(const std::string& path,
                 return false;
             }
         }
+        if (section == "application" && key == "time_format") {
+            const auto format = trim(line.substr(separator + 1));
+            if (format != "12" && format != "24") {
+                error = "invalid time_format value at line " + std::to_string(line_number);
+                return false;
+            }
+            config.hour24 = format == "24";
+        }
     }
 
     return true;
@@ -124,43 +132,79 @@ bool save_application_config(const std::string& path,
         lines.push_back(line);
     }
 
+    // Each setting replaces its own line inside [application]; anything else
+    // in the file, including comments and other sections, is kept as written.
+    struct Setting {
+        std::string key, line;
+        bool written = false;
+    };
+    std::vector<Setting> settings{
+        {"dark_mode", config.dark_mode ? "dark_mode=yes" : "dark_mode=no"},
+        {"time_format", config.hour24 ? "time_format=24" : "time_format=12"},
+    };
+    const auto write_missing = [&settings](std::vector<std::string>& out) {
+        for (auto& setting : settings) {
+            if (!setting.written) {
+                out.push_back(setting.line);
+                setting.written = true;
+            }
+        }
+    };
+
     std::vector<std::string> updated;
     bool in_application_section = false;
     bool found_application_section = false;
-    bool wrote_dark_mode = false;
-    const std::string dark_mode_line = config.dark_mode ? "dark_mode=yes" : "dark_mode=no";
 
     for (const auto& current_line : lines) {
         const auto normalized = trim(current_line);
         const bool section_header = normalized.size() >= 2 && normalized.front() == '[' &&
                                     normalized.back() == ']';
         if (section_header) {
-            if (in_application_section && !wrote_dark_mode) {
-                updated.push_back(dark_mode_line);
-                wrote_dark_mode = true;
+            if (in_application_section) {
+                // Add to the end of the section, above any blank lines that
+                // separate it from the next one.
+                std::size_t blanks = 0;
+                while (!updated.empty() && trim(updated.back()).empty()) {
+                    updated.pop_back();
+                    ++blanks;
+                }
+                write_missing(updated);
+                updated.insert(updated.end(), blanks, std::string{});
             }
             in_application_section = is_section(current_line, "application");
             found_application_section = found_application_section || in_application_section;
         }
 
-        if (in_application_section && is_key(current_line, "dark_mode")) {
-            if (!wrote_dark_mode) {
-                updated.push_back(dark_mode_line);
-                wrote_dark_mode = true;
+        bool replaced = false;
+        if (in_application_section) {
+            for (auto& setting : settings) {
+                if (is_key(current_line, setting.key)) {
+                    if (!setting.written) {
+                        updated.push_back(setting.line);
+                        setting.written = true;
+                    }
+                    replaced = true;
+                    break;
+                }
             }
-            continue;
         }
-        updated.push_back(current_line);
+        if (!replaced) {
+            updated.push_back(current_line);
+        }
     }
 
-    if (!wrote_dark_mode) {
-        if (!updated.empty() && !updated.back().empty()) {
-            updated.emplace_back();
-        }
+    if (std::any_of(settings.begin(), settings.end(), [](const Setting& s) { return !s.written; })) {
         if (!found_application_section) {
+            if (!updated.empty() && !updated.back().empty()) {
+                updated.emplace_back();
+            }
+            updated.emplace_back("[application]");
+        } else if (!in_application_section) {
+            // [application] was closed by a later section: reopen it at the end.
+            updated.emplace_back();
             updated.emplace_back("[application]");
         }
-        updated.push_back(dark_mode_line);
+        write_missing(updated);
     }
 
     std::ofstream output(path, std::ios::trunc);

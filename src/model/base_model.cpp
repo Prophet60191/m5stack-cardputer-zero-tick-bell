@@ -28,6 +28,14 @@ void BaseModel::toggle_dark_mode() {
     dark_mode_ = !dark_mode_;
 }
 
+bool BaseModel::hour24() const {
+    return hour24_;
+}
+
+void BaseModel::set_hour24(bool enabled) {
+    hour24_ = enabled;
+}
+
 AppPage BaseModel::current_page() const {
     return current_page_;
 }
