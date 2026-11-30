@@ -12,3 +12,10 @@ source backed up privately; newer published row styles are retained.
 
 Original Template-only export files remain locally, ignored in .git/info/exclude;
 the private pre-update archive preserves them. They are not release metadata.
+
+## Publication privacy
+
+Use the owner's GitHub handle `Prophet60191` and GitHub no-reply address for
+owner attribution and package/commit contact. Do not publish the owner's legal
+name or personal email in source, licenses, documentation, PDFs, archives,
+installer metadata or Git authorship. Preserve other contributors' attribution.

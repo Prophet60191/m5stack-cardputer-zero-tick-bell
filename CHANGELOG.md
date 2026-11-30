@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 — Owner identity privacy
+
+- Use the owner's GitHub handle for attribution and no-reply contact; preserve other authors and license terms.
+- Rewrite owner-identifying source/history references and require privacy checks for future exported documents/packages.
+- Privacy maintenance only; no new device qualification or installed-build claim. Historical GitHub caches require separate provider cleanup.
+
+
 ## 2026-11-27 — Keyboard integration
 
 - Reuse the official normal-user mixer and standalone system-key bridge.
