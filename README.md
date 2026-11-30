@@ -118,6 +118,21 @@ c++ -std=c++17 -O2 integration/clock_core.cpp integration/clock_core_test.cpp -o
 /tmp/tick-bell-core-test "$(mktemp -d)"
 ```
 
+To build the desktop simulator and run all desktop checks (row selection in
+both themes, keyboard mapping, keyboard UI, clock core and system keys), on
+Apple Silicon with Homebrew (`brew install cmake ninja sdl2 fmt freetype libpng jpeg-turbo`):
+
+```sh
+cmake -S . -B build/desktop -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  -DUSE_DESKTOP=ON -DCMAKE_PREFIX_PATH="$(brew --prefix)"
+cmake --build build/desktop
+ctest --test-dir build/desktop --output-on-failure
+```
+
+On Linux, install the same libraries from your package manager and omit
+`CMAKE_PREFIX_PATH`. These checks use synthetic state; they do not exercise the
+real scheduler, speaker or physical keypad.
+
 For an upgrade or rollback, use the App Guide’s
 [worked Tick & Bell walkthrough](https://prophet60191.github.io/m5stack-cardputer-zero-app-guide/docs/upgrade-existing-app.html).
 It uses a disabled example alarm to check data preservation separately from
@@ -152,11 +167,12 @@ rounded corners and a full-height left stripe in this app’s accent.
 The app retains its own row content and keyboard behavior. The copied
 MIT style values come from the App Shell's `src/shared/row_focus_style.h`.
 The timer and alarm workflows, including Save, sound preview and confirmations,
-remain Tick & Bell behaviors. Run `ctest --test-dir build/desktop --output-on-failure`
-after configuring a desktop build in `build/desktop` to check row selection in
-both themes. That check does not use the real scheduler or physical controls.
+remain Tick & Bell behaviors. The desktop checks in
+[Build and test](#build-and-test) cover row selection in both themes. They do
+not use the real scheduler or physical controls.
 
-The shared-style update is packaged as Debian version `0.1.4-rev2`.
+The shared row style first shipped in Debian revision `0.1.4-rev2`; it is part
+of every later version, including 0.1.7.
 
 ## System keys
 
